@@ -48,12 +48,22 @@ The app is intended for students at Batangas State University, Alangilan Campus.
 ### Signal recording
 
 - Record the active default Wi-Fi or mobile connection on demand.
-- Save Wi-Fi signal in dBm or mobile signal as Android's 0–4 level, its rating, and the capture time.
+- Save Wi-Fi RSSI in dBm, Android's mobile signal level, available LTE/NR metrics, and the capture time. Display classifications are calculated from Wi-Fi RSSI or LTE RSRP for both new and historical readings.
 - Include Android's reported 2G/3G/4G/5G label in mobile readings when available. Existing readings retain unknown network context.
 - Save the serving carrier and radio type, LTE RSRP/RSRQ/RSSNR/RSSI, and 5G SS-RSRP/SS-RSRQ/SS-SINR when Android reports them. Detailed metrics appear under Advanced Information in Reading details.
 - Keep a valid signal reading even when location information is unavailable.
 - If the phone's location is off, ask before recording: open Android location settings or continue without a map pin.
 - Retry a failed save without taking another measurement while the captured reading remains available in the current process.
+
+| Classification | Wi-Fi RSSI | Mobile LTE RSRP |
+|---|---|---|
+| Excellent | -50 dBm or higher | -80 dBm or higher |
+| Good | -51 to -67 dBm | -81 to -90 dBm |
+| Fair | -68 to -75 dBm | -91 to -100 dBm |
+| Weak | -76 to -85 dBm | -101 to -110 dBm |
+| Very weak | Below -85 dBm | Below -110 dBm |
+
+Mobile classification uses LTE RSRP even when Android displays a 5G label. Main readings show just the signal value in dBm; Advanced Information contains Android's 0–4 signal level, LTE/NR measurements, carrier, radio type, and the classification basis. Without valid LTE RSRP, the main value shows **Signal unavailable**; Android bars and NR measurements are not substituted. No active network is shown as **Not connected**, rather than a weak saved sample. Original stored ratings remain for database compatibility; the interface derives the classifications above from each reading's measurements.
 
 ### Internet speed test
 

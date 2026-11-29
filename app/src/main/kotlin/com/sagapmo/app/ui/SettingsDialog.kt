@@ -1,6 +1,8 @@
 package com.sagapmo.app.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,6 +25,7 @@ internal fun SettingsDialog(
     state: AppUiState,
     onDismiss: () -> Unit,
     onToggle3dMap: (Boolean) -> Unit,
+    onToggleDarkMode: (Boolean) -> Unit,
     onToggleSpeedTest: (Boolean) -> Unit,
     onToggleAlwaysCollapseAdvanced: (Boolean) -> Unit,
     onOpenSystemSettings: () -> Unit,
@@ -53,6 +56,18 @@ internal fun SettingsDialog(
                     TextButton(onClick = onDismiss) {
                         Text("Done")
                     }
+                }
+
+                HorizontalDivider()
+
+                val darkMode = state.darkMode ?: isSystemInDarkTheme()
+                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                    .toggleable(value = darkMode, role = Role.Switch, onValueChange = onToggleDarkMode)
+                    .testTag("setting-dark-mode").padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Dark mode", modifier = Modifier.weight(1f).padding(end = 16.dp), style = optionTitleStyle)
+                    Switch(checked = darkMode, onCheckedChange = null)
                 }
 
                 HorizontalDivider()

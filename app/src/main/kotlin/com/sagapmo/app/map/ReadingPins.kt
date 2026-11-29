@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.sagapmo.app.reading.ConnectionType
-import com.sagapmo.app.reading.Rating
+import com.sagapmo.app.reading.SignalClassification
 import com.sagapmo.app.ui.label
 import com.sagapmo.app.ui.ratingPair
 import com.sagapmo.app.ui.symbol
@@ -52,7 +52,7 @@ private val PinShape = GenericShape { size, _ ->
 
 internal data class PinArtwork(val painter: Painter, val width: Dp, val height: Dp, val labelHeight: Dp)
 
-@Composable internal fun rememberPinArtwork(type: ConnectionType, rating: Rating): PinArtwork {
+@Composable internal fun rememberPinArtwork(type: ConnectionType, rating: SignalClassification): PinArtwork {
     val density = LocalDensity.current
     val (pinColor, iconColor) = ratingPair(rating)
     val colors = MaterialTheme.colorScheme

@@ -17,7 +17,7 @@ import com.sagapmo.app.speedtest.*
 import java.util.Locale
 
 fun CaptureError.explanation() = when (this) {
-    CaptureError.NO_CONNECTION -> "Connect to Wi-Fi or mobile data, then try recording again. Saved readings are still available."
+    CaptureError.NO_CONNECTION -> "Not connected. Connect to Wi-Fi or mobile data, then try recording again. Saved readings are still available."
     CaptureError.UNSUPPORTED_CONNECTION -> "This connection is not supported. Use Wi-Fi or Mobile as the active default connection."
     CaptureError.VPN_ACTIVE -> "The pilot needs a Wi-Fi or Mobile connection it can identify reliably. Disconnect the VPN in Android, then retry."
     CaptureError.CONNECTION_CHANGED -> "Your connection changed while the signal was being read. No reading was saved."
@@ -93,7 +93,7 @@ fun CaptureError.explanation() = when (this) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         AppIcon(AppSymbol.CHECK, tint = LocalRatingColors.current.good)
                         Column {
-                            Text("${reading.connectionLabel()} · ${reading.rating.label()}", style = MaterialTheme.typography.bodyLarge)
+                            Text("${reading.connectionLabel()} · ${reading.classification.label()}", style = MaterialTheme.typography.bodyLarge)
                             Text("${reading.rawDisplay()} · ${reading.shortTime().substringAfter(" · ")}")
                         }
                     }

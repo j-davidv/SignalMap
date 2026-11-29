@@ -90,8 +90,10 @@ fun Int?.radioTypeLabel() = when (this) {
     else -> "Unavailable"
 }
 fun ConnectionType.symbol() = if (this == ConnectionType.WIFI) AppSymbol.WIFI else AppSymbol.MOBILE
-fun Rating.label() = name.lowercase().replaceFirstChar { it.uppercase() }
-fun Reading.rawDisplay() = if (connectionType == ConnectionType.WIFI) "$rawSignalValue dBm" else "Level $rawSignalValue/4"
+fun SignalClassification.label() = name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
+fun Reading.rawDisplay() = if (connectionType == ConnectionType.WIFI) "$rawSignalValue dBm"
+    else cellularDetails?.lteRsrpDbm?.takeIf { classifyLte(it) != SignalClassification.UNAVAILABLE }
+        ?.let { "$it dBm" } ?: "Signal unavailable"
 fun Reading.fullTime(): String = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.LONG, FormatStyle.MEDIUM)
     .format(Instant.ofEpochMilli(capturedAtEpochMillis).atZone(ZoneId.systemDefault()))
 fun Reading.shortTime(): String {
@@ -114,10 +116,17 @@ fun Reading.locationSummary(): String = when {
     noLocationReason in setOf(NoLocationReason.LOCATION_INACCURATE, NoLocationReason.APPROXIMATE_ONLY) -> "On map · Approximate location" + (accuracyMetres?.let { " (±${it.toInt()} m)" } ?: " (accuracy unknown)")
     else -> "On map · Accuracy ±${accuracyMetres?.toInt()} m"
 }
-@Composable fun ratingPair(rating: Rating): Pair<Color, Color> = LocalRatingColors.current.let {
-    when (rating) { Rating.GOOD -> it.good to it.goodBg; Rating.FAIR -> it.fair to it.fairBg; Rating.POOR -> it.poor to it.poorBg }
+@Composable fun ratingPair(rating: SignalClassification): Pair<Color, Color> = LocalRatingColors.current.let {
+    when (rating) {
+        SignalClassification.EXCELLENT -> it.good to it.goodBg
+        SignalClassification.GOOD -> it.lime to it.limeBg
+        SignalClassification.FAIR -> it.fair to it.fairBg
+        SignalClassification.WEAK -> it.weak to it.weakBg
+        SignalClassification.VERY_WEAK -> it.poor to it.poorBg
+        SignalClassification.UNAVAILABLE -> MaterialTheme.colorScheme.onSurfaceVariant to MaterialTheme.colorScheme.surfaceVariant
+    }
 }
-@Composable fun RatingLabel(rating: Rating) {
+@Composable fun RatingLabel(rating: SignalClassification) {
     val (ink, background) = ratingPair(rating)
     Surface(color = background, contentColor = ink, shape = RoundedCornerShape(5.dp)) {
         Row(Modifier.padding(horizontal = 7.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -148,10 +157,11 @@ fun Reading.locationSummary(): String = when {
         }
     }
 }
-@Composable fun SignalValue(reading: Reading) {
+@Composable fun SignalValue(reading: Reading, modifier: Modifier = Modifier) {
+    val rsrp = reading.cellularDetails?.lteRsrpDbm?.takeIf { classifyLte(it) != SignalClassification.UNAVAILABLE }
     Text(buildAnnotatedString {
-        if (reading.connectionType == ConnectionType.WIFI) {
-            append(reading.rawSignalValue.toString())
+        if (reading.connectionType == ConnectionType.WIFI || rsrp != null) {
+            append((if (reading.connectionType == ConnectionType.WIFI) reading.rawSignalValue else rsrp).toString())
             withStyle(SpanStyle(fontSize = 18.sp, fontWeight = FontWeight.Medium)) { append(" dBm") }
         } else append(reading.rawDisplay())
         if (reading.downloadMbps != null) {
@@ -159,7 +169,7 @@ fun Reading.locationSummary(): String = when {
             append(String.format(Locale.US, "%.1f", reading.downloadMbps))
             withStyle(SpanStyle(fontSize = 18.sp, fontWeight = FontWeight.Medium)) { append(" Mbps") }
         }
-    }, style = MaterialTheme.typography.headlineLarge)
+    }, modifier = modifier, style = MaterialTheme.typography.headlineLarge)
 }
 @Composable fun PrimaryAction(label: String, onClick: () -> Unit, enabled: Boolean = true, symbol: AppSymbol? = null) {
     Button(onClick, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = enabled,

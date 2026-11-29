@@ -10,12 +10,37 @@ import org.junit.Test
 import org.junit.Assert.assertEquals
 
 class CellularDetailsUiTest {
+    @Test fun wifiClassificationUsesNewThresholdsForSavedReadings() {
+        show(sampleReading().copy(rawSignalValue = -50))
+        compose.onNodeWithText("Excellent").assertIsDisplayed()
+    }
+
+    @Test fun mobileClassificationUsesRsrpInsteadOfAndroidBars() {
+        show(mobileReading().copy(rawSignalValue = 4,
+            cellularDetails = CellularDetails(lteRsrpDbm = -107)), collapsed = true)
+        compose.onNodeWithText("Weak").assertIsDisplayed()
+        compose.onNodeWithText("-107 dBm").assertIsDisplayed()
+        compose.onNodeWithText("-107 dBm LTE RSRP").assertDoesNotExist()
+        compose.onNodeWithText("Android signal level").assertDoesNotExist()
+        compose.onNodeWithText("LTE RSRP").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Expand advanced information").performScrollTo().performClick()
+        compose.onNodeWithText("Android signal level").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("4/4").assertIsDisplayed()
+        compose.onNodeWithText("LTE RSRP").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun missingRsrpExplainsUnavailableClassification() {
+        show(mobileReading())
+        compose.onAllNodes(hasText("Unavailable") and hasAnyAncestor(hasTestTag("reading-details"))).onFirst().assertExists()
+        compose.onNodeWithText("LTE RSRP unavailable. Signal bars are not used for this classification.").assertIsDisplayed()
+    }
+
     @get:Rule val compose = createComposeRule()
 
-    private fun show(reading: Reading) {
+    private fun show(reading: Reading, collapsed: Boolean = false) {
         compose.setContent {
             SagapMoTheme {
-                ReadingDetails(reading, onDismiss = {}, onShowOnMap = {}, alwaysCollapseAdvanced = false)
+                ReadingDetails(reading, onDismiss = {}, onShowOnMap = {}, alwaysCollapseAdvanced = collapsed)
             }
         }
         compose.waitUntil(5000) { compose.onAllNodesWithTag("reading-details").fetchSemanticsNodes().isNotEmpty() }
@@ -29,7 +54,8 @@ class CellularDetailsUiTest {
         listOf("LTE RSRP" to "-102 dBm", "LTE RSRQ" to "-12 dB", "LTE RSSNR" to "0 dB",
             "LTE RSSI" to "-75 dBm", "5G SS-RSRP" to "-96 dBm", "5G SS-RSRQ" to "-11 dB",
             "5G SS-SINR" to "17 dB").forEach { (label, value) ->
-            compose.onNodeWithText(value).performScrollTo().assertIsDisplayed()
+            compose.onNode(hasText(value) and hasAnyAncestor(hasTestTag("advanced-information")))
+                .performScrollTo().assertIsDisplayed()
             compose.onNodeWithText(label).assertIsDisplayed()
         }
     }
@@ -40,7 +66,7 @@ class CellularDetailsUiTest {
             "5G SS-RSRP", "5G SS-RSRQ", "5G SS-SINR").forEach {
             compose.onNodeWithText(it).performScrollTo().assertIsDisplayed()
         }
-        assertEquals(9, compose.onAllNodesWithText("Unavailable").fetchSemanticsNodes().size)
+        assertEquals(10, compose.onAllNodesWithText("Unavailable").fetchSemanticsNodes().size)
         compose.onNodeWithText("0 dB").assertDoesNotExist()
     }
 

@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import com.sagapmo.app.reading.Reading
+import com.sagapmo.app.reading.classification
 import com.sagapmo.app.ui.*
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.map.*
@@ -69,13 +70,13 @@ internal val CampusCamera = CameraPosition(center = Position(121.07428, 13.78421
             reading to Position(longitude, latitude)
         }
     }
-    val pinArtwork = locatedReadings.map { (reading, _) -> reading.connectionType to reading.rating }
+    val pinArtwork = locatedReadings.map { (reading, _) -> reading.connectionType to reading.classification }
         .distinct().associateWith { (type, rating) -> key(type, rating) { rememberPinArtwork(type, rating) } }
     val map = rememberMapState(runtime = mapRuntime, baseStyle = baseStyle, initialCameraPosition = initialCamera) {
         campusLandmarks.forEach { CampusLabel(it) }
         locatedReadings.forEach { (reading, position) ->
             key(reading.id) {
-                ReadingPinLayer(reading.id, position, pinArtwork.getValue(reading.connectionType to reading.rating))
+                ReadingPinLayer(reading.id, position, pinArtwork.getValue(reading.connectionType to reading.classification))
             }
         }
     }
@@ -148,7 +149,7 @@ internal val CampusCamera = CameraPosition(center = Position(121.07428, 13.78421
                 }
                 locatedReadings.forEach { (reading, position) ->
                     key(reading.id) {
-                        val artwork = pinArtwork.getValue(reading.connectionType to reading.rating)
+                        val artwork = pinArtwork.getValue(reading.connectionType to reading.classification)
                         SamplePinTarget(reading, artwork, showArtwork = map.style.loadState != StyleLoadState.Ready,
                             modifier = Modifier.placedAt(position, alignment = Alignment.BottomCenter)) {
                             onOpenReading(reading)
@@ -173,19 +174,8 @@ internal val CampusCamera = CameraPosition(center = Position(121.07428, 13.78421
                     }
                 }
             }
-            Surface(Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = bottomOverlayHeight + 8.dp), shape = RoundedCornerShape(6.dp)) {
-                FlowRow(Modifier.padding(10.dp, 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    com.sagapmo.app.reading.Rating.entries.forEach { rating ->
-                        val (ink, _) = ratingPair(rating)
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Box(Modifier.size(6.dp).background(ink, RoundedCornerShape(3.dp)))
-                            Text(rating.label(), style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                }
-            }
             when (load.status) {
-                MapLoadStatus.LOADING -> Surface(Modifier.align(Alignment.BottomCenter).padding(bottom = bottomOverlayHeight).padding(12.dp).testTag("map-loading"), shape = RoundedCornerShape(6.dp)) {
+                MapLoadStatus.LOADING -> Surface(Modifier.align(Alignment.TopCenter).padding(top = topOverlayHeight + 72.dp, start = 16.dp, end = 16.dp).testTag("map-loading"), shape = RoundedCornerShape(6.dp)) {
                     Text("Loading map… Readings are still available.", Modifier.padding(10.dp, 8.dp), style = MaterialTheme.typography.bodySmall)
                 }
                 MapLoadStatus.FAILED -> if (!errorDismissed) Box(Modifier.fillMaxSize().padding(top = topOverlayHeight, bottom = bottomOverlayHeight)) { Surface(Modifier.align(Alignment.Center).padding(16.dp).testTag("map-error"), shape = RoundedCornerShape(16.dp)) {
@@ -234,7 +224,7 @@ internal val CampusCamera = CameraPosition(center = Position(121.07428, 13.78421
 ) {
     Box(modifier.offset(y = artwork.labelHeight).testTag("pin-${reading.id}")
         .size(artwork.width, maxOf(64.dp, artwork.height))
-        .semantics(mergeDescendants = true) { contentDescription = "${reading.connectionLabel()}, ${reading.rating.label()}, ${reading.rawDisplay()}, ${reading.shortTime()}" }
+        .semantics(mergeDescendants = true) { contentDescription = "${reading.connectionLabel()}, ${reading.classification.label()}, ${reading.rawDisplay()}, ${reading.shortTime()}" }
         .clickable(role = Role.Button, onClick = onClick), contentAlignment = Alignment.BottomCenter) {
         if (showArtwork) {
             Image(artwork.painter, contentDescription = null, modifier = Modifier.size(artwork.width, artwork.height))

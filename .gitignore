@@ -10,3 +10,4 @@ local.properties
 docs/superpowers/verification/screenshots/
 /tmp/
 __pycache__/
+.signing/

@@ -40,6 +40,7 @@ data class AppUiState(
     val alwaysCollapseAdvancedInfo: Boolean = true,
     val networkRecoveryCount: Int = 0,
     val internetAvailable: Boolean = false,
+    val darkMode: Boolean? = null,
 ) {
     val allReadings get() = (readingsState as? ReadingsState.Loaded)?.readings.orEmpty()
     val visibleReadings get() = allReadings.filter { filter == null || it.connectionType == filter }
@@ -57,12 +58,14 @@ class SagapMoViewModel(
     initialAlwaysCollapseAdvancedInfo: Boolean = true,
     private val onSavePreference: ((key: String, value: Boolean) -> Unit)? = null,
     internetAvailability: Flow<Boolean> = emptyFlow(),
+    initialDarkMode: Boolean? = null,
 ) : ViewModel() {
     private val state = MutableStateFlow(
         AppUiState(
             use3dMap = initialUse3dMap,
             includeSpeedTest = initialIncludeSpeedTest,
             alwaysCollapseAdvancedInfo = initialAlwaysCollapseAdvancedInfo,
+            darkMode = initialDarkMode,
         )
     )
     val uiState = state.asStateFlow()
@@ -136,6 +139,11 @@ class SagapMoViewModel(
     fun setUse3dMap(enabled: Boolean) {
         state.update { it.copy(use3dMap = enabled) }
         onSavePreference?.invoke("use_3d_map", enabled)
+    }
+
+    fun setDarkMode(enabled: Boolean) {
+        state.update { it.copy(darkMode = enabled) }
+        onSavePreference?.invoke("dark_mode", enabled)
     }
 
     fun setIncludeSpeedTest(include: Boolean) {

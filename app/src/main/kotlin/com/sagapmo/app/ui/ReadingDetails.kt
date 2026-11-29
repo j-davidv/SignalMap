@@ -81,16 +81,16 @@ data class MetricInfo(val title: String, val description: String)
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                SignalValue(reading)
+                SignalValue(reading, Modifier.weight(1f))
                 IconButton(
                     onClick = {
                         val isWifi = reading.connectionType == ConnectionType.WIFI
                         activeMetricInfo = MetricInfo(
                             title = if (isWifi) "dBm & Mbps" else "Signal Level & Mbps",
                             description = if (isWifi) {
-                                "• dBm (Decibel-milliwatts): Measures wireless signal strength. Values are negative; closer to 0 is stronger (e.g. -50 dBm is good, -85 dBm is weak).\n\n• Mbps (Megabits per second): Speed of data transmission. Higher numbers mean faster file transfers and web browsing."
+                                "Wi-Fi RSSI classification:\nExcellent: -50 dBm or higher\nGood: -51 to -67 dBm\nFair: -68 to -75 dBm\nWeak: -76 to -85 dBm\nVery weak: below -85 dBm\n\nSignal strength measures reception, not internet speed. Mbps measures data transfer speed."
                             } else {
-                                "• Signal Level (0-4): Android standard cellular signal bars. Level 4 indicates maximum reception.\n\n• Mbps (Megabits per second): Speed of data transmission. Higher numbers mean faster file transfers and web browsing.\n\n• 2G/3G/4G/5G: Android's network label at capture, based on carrier policy. A 5G label does not guarantee an active 5G radio connection or a particular speed."
+                                "LTE RSRP classification:\nExcellent: -80 dBm or higher\nGood: -81 to -90 dBm\nFair: -91 to -100 dBm\nWeak: -101 to -110 dBm\nVery weak: below -110 dBm\n\nWithout LTE RSRP, classification is unavailable. Android's 0-4 signal level is kept separately and is not converted to dBm.\n\n2G/3G/4G/5G is Android's network label at capture. A 5G label can accompany LTE and does not guarantee an active 5G radio connection or speed."
                             }
                         )
                     },
@@ -101,21 +101,12 @@ data class MetricInfo(val title: String, val description: String)
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                RatingLabel(reading.rating)
+                RatingLabel(reading.classification)
                 Text(reading.fullTime(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 val offset = Instant.ofEpochMilli(reading.capturedAtEpochMillis).atZone(ZoneId.systemDefault()).offset.id.let { if (it == "Z") "+00:00" else it }
                 Text("Local time · UTC$offset", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
-            if (reading.connectionType == ConnectionType.MOBILE) {
-                Column {
-                    DetailRow("Carrier", reading.cellularDetails?.carrierName ?: "Unavailable")
-                    DetailRow("Radio type", reading.cellularDetails?.networkType.radioTypeLabel(), onInfoClick = {
-                        activeMetricInfo = MetricInfo("Radio type",
-                            "The base radio type reported for the active data SIM. LTE can appear alongside a 5G display label. Carrier is the currently registered network, which can differ from the SIM provider when roaming.")
-                    })
-                }
-            }
 
             // Basic speed metrics (Always visible when available)
             if (reading.downloadMbps != null || reading.uploadMbps != null) {
@@ -193,9 +184,22 @@ data class MetricInfo(val title: String, val description: String)
                             enter = fadeIn() + expandVertically(),
                             exit = fadeOut() + shrinkVertically()
                         ) {
-                            Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
+                            Column(Modifier.testTag("advanced-information").padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
                                 if (reading.connectionType == ConnectionType.MOBILE) {
                                     val cellular = reading.cellularDetails
+                                    DetailRow("Android signal level", "${reading.rawSignalValue}/4", onInfoClick = {
+                                        activeMetricInfo = MetricInfo("Android signal level",
+                                            "Android's overall signal level from 0 to 4. It is stored separately from LTE RSRP and can differ from the dBm-based classification.")
+                                    })
+                                    Text(if (reading.classification == SignalClassification.UNAVAILABLE)
+                                        "LTE RSRP unavailable. Signal bars are not used for this classification."
+                                    else "Classified using LTE RSRP.", style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    DetailRow("Carrier", cellular?.carrierName ?: "Unavailable")
+                                    DetailRow("Radio type", cellular?.networkType.radioTypeLabel(), onInfoClick = {
+                                        activeMetricInfo = MetricInfo("Radio type",
+                                            "The base radio type reported for the active data SIM. LTE can appear alongside a 5G display label. Carrier is the currently registered network, which can differ from the SIM provider when roaming.")
+                                    })
                                     DetailRow("Signal age at capture", reading.signalAgeMillisAtCapture?.let { "${it / 1000.0} seconds" } ?: "Unavailable", onInfoClick = {
                                         activeMetricInfo = MetricInfo("Signal age at capture",
                                             "Age of the modem's signal report when this reading was saved. Smaller values mean a newer measurement. Android controls when the modem updates its report. This saved age stays the same when you reopen the reading.")
@@ -326,7 +330,6 @@ private fun MetricInfoDialog(info: MetricInfo, onDismiss: () -> Unit) {
         Surface(
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp,
             modifier = Modifier.fillMaxWidth().padding(16.dp)
         ) {
             Column(

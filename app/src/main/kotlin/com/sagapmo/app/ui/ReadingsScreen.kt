@@ -107,7 +107,7 @@ import androidx.compose.ui.text.style.TextOverflow
                 }
             }
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                RatingLabel(reading.rating)
+                RatingLabel(reading.classification)
                 Text(reading.rawDisplay(), style = MaterialTheme.typography.bodyLarge)
             }
         }

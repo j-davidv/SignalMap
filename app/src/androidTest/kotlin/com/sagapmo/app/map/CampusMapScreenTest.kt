@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import kotlinx.coroutines.Dispatchers
 import com.sagapmo.app.*
 import com.sagapmo.app.reading.Reading
+import com.sagapmo.app.reading.classification
 import com.sagapmo.app.ui.*
 import org.junit.*
 import org.junit.Assert.*
@@ -71,7 +72,7 @@ class CampusMapScreenTest {
         lateinit var map: MapState
         compose.setContent {
             SagapMoTheme {
-                val artwork = rememberPinArtwork(reading.connectionType, reading.rating)
+                val artwork = rememberPinArtwork(reading.connectionType, reading.classification)
                 map = rememberMapState(baseStyle = localStyle,
                     initialCameraPosition = CameraPosition(center = position, zoom = 17.0)) {
                     ReadingPinLayer(reading.id, position, artwork)

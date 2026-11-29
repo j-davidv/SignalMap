@@ -11,6 +11,18 @@ import org.junit.Assert.*
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SagapMoViewModelTest {
+    @Test fun darkModeRestoresAndPersistsBothChoices() = runTest {
+        val saved = mutableListOf<Pair<String, Boolean>>()
+        val model = SagapMoViewModel(FakeSignal(), FakeLocation(), FakeDao(),
+            initialDarkMode = true, onSavePreference = { key, value -> saved.add(key to value) })
+        assertTrue(model.uiState.value.darkMode == true)
+        model.setDarkMode(false)
+        assertEquals(false, model.uiState.value.darkMode)
+        model.setDarkMode(true)
+        assertEquals(true, model.uiState.value.darkMode)
+        assertEquals(listOf("dark_mode" to false, "dark_mode" to true), saved)
+    }
+
     private val dispatcher = StandardTestDispatcher()
     private val signal = FakeSignal()
     private val location = FakeLocation()

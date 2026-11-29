@@ -106,6 +106,7 @@ import org.maplibre.compose.style.BaseStyle
             state = state,
             onDismiss = viewModel::dismissSettings,
             onToggle3dMap = viewModel::setUse3dMap,
+            onToggleDarkMode = viewModel::setDarkMode,
             onToggleSpeedTest = viewModel::setIncludeSpeedTest,
             onToggleAlwaysCollapseAdvanced = viewModel::setAlwaysCollapseAdvancedInfo,
             onOpenSystemSettings = onOpenSettings,

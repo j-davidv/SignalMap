@@ -75,7 +75,7 @@ class SagapMoAppTest {
         compose.onNodeWithText("Saved with a map pin").performScrollTo().assertIsDisplayed()
     }
     @Test fun capturedMobileGenerationAppearsInResultListAndDetails() {
-        sample = sample.copy(mobileGeneration = MobileGeneration.FIVE_G)
+        sample = sample.copy(mobileGeneration = MobileGeneration.FIVE_G, cellularDetails = CellularDetails(lteRsrpDbm = -85))
         start()
         compose.runOnIdle { model.setIncludeSpeedTest(false) }
         compose.onNodeWithContentDescription("Record reading").performClick()
@@ -414,11 +414,12 @@ class SagapMoAppTest {
     }
     @Test fun recordsMobileWhileWifiFilterIsSelected() {
         start(); compose.onNodeWithTag("filter-WIFI").performClick()
+        compose.runOnIdle { model.setIncludeSpeedTest(false) }
         compose.onNodeWithContentDescription("Record reading").performClick()
         compose.waitUntil(5000) { model.uiState.value.capturePhase == CapturePhase.SAVED }
         compose.onNodeWithText("Reading saved").assertIsDisplayed()
         compose.onNodeWithText("Show saved reading").performClick()
-        compose.onNode(hasText("Level 3/4") and hasAnyAncestor(hasTestTag("reading-details"))).assertIsDisplayed()
+        compose.onNode(hasText("Signal unavailable") and hasAnyAncestor(hasTestTag("reading-details"))).assertIsDisplayed()
         assertEquals(ConnectionType.MOBILE, dao.rows.value.single().connectionType)
         assertNull(model.uiState.value.filter)
     }

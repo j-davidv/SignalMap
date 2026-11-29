@@ -13,6 +13,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.SideEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.core.view.WindowCompat
 import com.sagapmo.app.capture.*
 import com.sagapmo.app.ui.SagapMoApp
 import com.sagapmo.app.ui.SagapMoTheme
@@ -40,12 +45,21 @@ class MainActivity : ComponentActivity() {
                 initialUse3dMap = use3d,
                 initialIncludeSpeedTest = includeSpeed,
                 initialAlwaysCollapseAdvancedInfo = alwaysCollapse,
+                initialDarkMode = if (prefs.contains("dark_mode")) prefs.getBoolean("dark_mode", false) else null,
                 internetAvailability = observeInternetAvailability(applicationContext),
                 onSavePreference = { key, value -> prefs.edit().putBoolean(key, value).apply() }
             ) as T
         })[SagapMoViewModel::class.java]
         setContent {
-            SagapMoTheme { SagapMoApp(model, ::record, ::requestLocation, ::openAppSettings,
+            val state by model.uiState.collectAsStateWithLifecycle()
+            val darkMode = state.darkMode ?: isSystemInDarkTheme()
+            SideEffect {
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !darkMode
+                    isAppearanceLightNavigationBars = !darkMode
+                }
+            }
+            SagapMoTheme(darkTheme = darkMode) { SagapMoApp(model, ::record, ::requestLocation, ::openAppSettings,
                 onOpenLocationSettings = ::openLocationSettings) }
         }
     }

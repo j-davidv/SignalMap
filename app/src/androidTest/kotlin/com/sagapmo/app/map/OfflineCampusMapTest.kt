@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import com.sagapmo.app.sampleReading
+import com.sagapmo.app.reading.classification
 import com.sagapmo.app.ui.SagapMoTheme
 import com.sagapmo.app.ui.LocationPicker
 import java.io.File
@@ -46,7 +47,7 @@ class OfflineCampusMapTest {
                 val resources = rememberCampusMapResources()
                 val runtime = remember { createMapRuntime { resourceProvider = resources; maximumCacheSizeBytes = 0 } }
                 DisposableEffect(runtime) { onDispose { runtime.close() } }
-                val artwork = rememberPinArtwork(reading.connectionType, reading.rating)
+                val artwork = rememberPinArtwork(reading.connectionType, reading.classification)
                 map = rememberMapState(runtime = runtime, baseStyle = if (threeDimensional) MapStyle3D else DefaultMapStyle2D,
                     initialCameraPosition = CameraPosition(center = position, zoom = 17.0)) {
                     campusLandmarks.forEach { CampusLabel(it) }

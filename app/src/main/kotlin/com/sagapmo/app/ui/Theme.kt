@@ -31,7 +31,9 @@ private val Dark = darkColorScheme(
     secondary = Color(0xFFE5ECE5), onSecondary = Color(0xFF1C241F),
     secondaryContainer = Color(0xFF45212A), onSecondaryContainer = Color(0xFFFFB1C1),
 )
-data class RatingColors(val good: Color, val goodBg: Color, val fair: Color, val fairBg: Color, val poor: Color, val poorBg: Color)
+data class RatingColors(val good: Color, val goodBg: Color, val fair: Color, val fairBg: Color, val poor: Color, val poorBg: Color,
+    val lime: Color = Color(0xFF416500), val limeBg: Color = Color(0xFFEDF4DB),
+    val weak: Color = Color(0xFF974000), val weakBg: Color = Color(0xFFFFECDC))
 val LocalRatingColors = staticCompositionLocalOf { RatingColors(Color(0xFF096644), Color(0xFFE6F4EB), Color(0xFF805000), Color(0xFFFFF1D6), Color(0xFFA12626), Color(0xFFFCEBEA)) }
 
 private fun type(size: Int, line: Int, weight: FontWeight = FontWeight.Normal) = TextStyle(
@@ -48,7 +50,8 @@ private val AppTypography = Typography(
     labelSmall = type(12, 16, FontWeight.SemiBold),
 )
 @Composable fun SagapMoTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    val ratings = if (darkTheme) RatingColors(Color(0xFF9BD9B5), Color(0xFF193D2B), Color(0xFFEFC778), Color(0xFF42351A), Color(0xFFFFB3AD), Color(0xFF482826)) else LocalRatingColors.current
+    val ratings = if (darkTheme) RatingColors(Color(0xFF9BD9B5), Color(0xFF193D2B), Color(0xFFEFC778), Color(0xFF42351A), Color(0xFFFFB3AD), Color(0xFF482826),
+        Color(0xFFC0DE86), Color(0xFF303D1E), Color(0xFFFFBB88), Color(0xFF482D1C)) else LocalRatingColors.current
     CompositionLocalProvider(LocalRatingColors provides ratings) {
         MaterialTheme(colorScheme = if (darkTheme) Dark else Light, typography = AppTypography, content = content)
     }
