@@ -1,6 +1,6 @@
-# SagapMo
+# SignalMap
 
-SagapMo is an Android app for students at Batangas State University, Alangilan Campus, to record Wi-Fi and mobile signal conditions around campus. Students can measure signal strength, test internet performance, and revisit saved readings through a map or a filterable list.
+SignalMap is an Android app for students at Batangas State University, Alangilan Campus, to record Wi-Fi and mobile signal conditions around campus. Students can measure signal strength, test internet performance, and revisit saved readings through a map or a filterable list.
 
 Readings stay on the device and remain available offline. Each reading includes its capture time and, when available, a location. The app supports Android 12 or later.
 
@@ -22,7 +22,7 @@ Readings stay on the device and remain available offline. Each reading includes 
 
 Students rely on internet access to download learning materials, communicate with classmates, and submit academic work. Around Alangilan Campus, weak or inconsistent connections can interrupt these tasks and leave students searching for a usable connection.
 
-Without records tied to specific locations, it is difficult to know where a connection worked well before. SagapMo lets students collect their own outdoor measurements and review the conditions recorded at each time and place.
+Without records tied to specific locations, it is difficult to know where a connection worked well before. SignalMap lets students collect their own outdoor measurements and review the conditions recorded at each time and place.
 
 ## Objectives
 
@@ -36,7 +36,7 @@ Develop an Android application that lets students record Wi-Fi and cellular sign
 
 The app is intended for students at Batangas State University, Alangilan Campus.
 
-| Student activity | How SagapMo helps |
+| Student activity | How SignalMap helps |
 | --- | --- |
 | Recording a connection outdoors | Saves the active Wi-Fi or mobile signal strength with its capture time and available coordinates. |
 | Testing internet performance | Measures download and upload speeds, latency, and jitter during a capture. |
@@ -52,6 +52,7 @@ The app is intended for students at Batangas State University, Alangilan Campus.
 - Include Android's reported 2G/3G/4G/5G label in mobile readings when available. Existing readings retain unknown network context.
 - Save the serving carrier and radio type, LTE RSRP/RSRQ/RSSNR/RSSI, and 5G SS-RSRP/SS-RSRQ/SS-SINR when Android reports them. Detailed metrics appear under Advanced Information in Reading details.
 - Keep a valid signal reading even when location information is unavailable.
+- If the phone's location is off, ask before recording: open Android location settings or continue without a map pin.
 - Retry a failed save without taking another measurement while the captured reading remains available in the current process.
 
 ### Internet speed test
@@ -64,6 +65,7 @@ The app is intended for students at Batangas State University, Alangilan Campus.
 ### Map and locations
 
 - View readings with coordinates as selectable MapLibre pins.
+- Use online maps when internet is available, with automatic switching to the bundled campus map while offline. Reconnecting restores online coverage at the current map position.
 - Open the bundled Alangilan Campus map in 2D or 3D without a connection, including on first launch.
 - Open a pin to inspect its reading.
 - Retain valid, recent approximate coordinates and label the location as approximate.
@@ -85,10 +87,10 @@ The app is intended for students at Batangas State University, Alangilan Campus.
 
 ## How it works
 
-1. Connect the phone to Wi-Fi or mobile data. SagapMo measures whichever connection Android uses as the active default network.
+1. Connect the phone to Wi-Fi or mobile data. SignalMap measures whichever connection Android uses as the active default network.
 2. Open the app and allow location access when prompted to attach available coordinates to readings. A valid signal can still be saved without a location.
 3. To include internet performance measurements, open Settings and enable **Measure Speed During Capture**.
-4. Tap **Record reading** at an outdoor campus location and wait for the capture to finish.
+4. Tap **Record reading** at an outdoor campus location. If location is off, choose **Turn on location** to open Android location settings, or **Continue without location** to record without a map pin. Wait for the capture to finish.
 5. Open **Readings**, or select a saved map pin, to review the measurement. Add a description or use **Set location** if needed.
 6. Return later to compare your stored observations, including when the phone is offline.
 
@@ -180,7 +182,7 @@ docs/                          # Design notes, specifications, and verification 
 
 - Readings, coordinates, and location descriptions are stored in the app's local Room database. There are no user accounts, cloud synchronization, or shared measurement collections.
 - The app requests location access to attach available coordinates. Approximate locations are identified, and readings without coordinates remain accessible in the list.
-- The default campus map loads from app assets without sending map requests to external services. Speed tests exchange traffic with Cloudflare endpoints and consume data on the active connection.
+- Offline maps load from app assets without external map requests. Online maps request styles, fonts, icons, and tiles from OpenFreeMap. Speed tests exchange traffic with Cloudflare endpoints and consume data on the active connection.
 - Android app backup is disabled. Clearing app data or uninstalling the app removes the saved collection. Export and recovery are not available.
 - Undo is temporary and does not survive closing the app.
 
