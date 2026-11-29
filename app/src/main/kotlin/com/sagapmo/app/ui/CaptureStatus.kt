@@ -21,7 +21,7 @@ fun CaptureError.explanation() = when (this) {
     CaptureError.UNSUPPORTED_CONNECTION -> "This connection is not supported. Use Wi-Fi or Mobile as the active default connection."
     CaptureError.VPN_ACTIVE -> "The pilot needs a Wi-Fi or Mobile connection it can identify reliably. Disconnect the VPN in Android, then retry."
     CaptureError.CONNECTION_CHANGED -> "Your connection changed while the signal was being read. No reading was saved."
-    CaptureError.SIGNAL_UNAVAILABLE, CaptureError.SIGNAL_INVALID -> "Android did not provide a valid signal value. Check your connection and try again. No reading was saved."
+    CaptureError.SIGNAL_UNAVAILABLE, CaptureError.SIGNAL_INVALID -> "Couldn't read signal strength. Your mobile data or Wi-Fi may still work. Try recording again. No reading was saved."
     CaptureError.SIGNAL_STALE -> "The available mobile measurement is older than 60 seconds. Wait for an updated signal, then retry. No reading was saved."
     CaptureError.SIGNAL_PERMISSION_DENIED -> "Signal access unavailable. Android denied access to the signal. Check app permissions, then try again."
 }

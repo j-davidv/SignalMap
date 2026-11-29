@@ -6,10 +6,13 @@ import android.telephony.TelephonyDisplayInfo
 import android.telephony.TelephonyDisplayInfo.*
 import android.telephony.TelephonyManager
 import android.telephony.TelephonyManager.*
+import android.os.SystemClock
+import android.util.Log
 import com.sagapmo.app.reading.MobileGeneration
-import kotlinx.coroutines.CancellationException
+import com.sagapmo.app.reading.rateMobile
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.callbackFlow
 
 @Suppress("DEPRECATION")
 internal fun mobileGeneration(networkType: Int, overrideNetworkType: Int): MobileGeneration? = when {
@@ -26,31 +29,38 @@ internal fun mobileGeneration(networkType: Int, overrideNetworkType: Int): Mobil
 }
 
 internal suspend fun TelephonyManager.readMobileSignal(): Pair<SignalStrength?, TelephonyDisplayInfo?> {
-    val signal = CompletableDeferred<SignalStrength>()
     val display = CompletableDeferred<TelephonyDisplayInfo>()
-    val callback = object : TelephonyCallback(), TelephonyCallback.DisplayInfoListener,
-        TelephonyCallback.SignalStrengthsListener {
-        override fun onDisplayInfoChanged(info: TelephonyDisplayInfo) {
-            display.complete(info)
+    val updates = callbackFlow {
+        val callback = object : TelephonyCallback(), TelephonyCallback.DisplayInfoListener,
+            TelephonyCallback.SignalStrengthsListener {
+            override fun onDisplayInfoChanged(info: TelephonyDisplayInfo) {
+                display.complete(info)
+            }
+            override fun onSignalStrengthsChanged(strength: SignalStrength) {
+                trySend(strength)
+            }
         }
-        override fun onSignalStrengthsChanged(strength: SignalStrength) {
-            signal.complete(strength)
+        fun unregister() {
+            try {
+                unregisterTelephonyCallback(callback)
+            } catch (error: RuntimeException) {
+                Log.w("SignalCapture", "Callback cleanup failed: ${error.javaClass.simpleName}")
+            }
         }
-    }
-    try {
-        registerTelephonyCallback({ it.run() }, callback)
-        withTimeoutOrNull(1_500) { signal.await(); display.await() }
-    } catch (error: CancellationException) {
-        throw error
-    } catch (_: RuntimeException) {
-        // A timestamp-checked cached signal remains usable if callbacks are unavailable.
-    } finally {
         try {
-            unregisterTelephonyCallback(callback)
-        } catch (_: RuntimeException) {
-            // Optional context must not discard an otherwise valid signal reading.
+            registerTelephonyCallback({ it.run() }, callback)
+        } catch (error: RuntimeException) {
+            unregister()
+            throw error
         }
+        awaitClose { unregister() }
     }
-    return (if (signal.isCompleted) signal.await() else signalStrength) to
+    val signal = awaitUsableSignal(updates, { signalStrength }, { strength ->
+        val now = SystemClock.elapsedRealtime()
+        val usable = rateMobile(strength.level, strength.timestampMillis, now) != null
+        if (!usable) Log.w("SignalCapture", "Rejected mobile signal: level=${strength.level}, ageMillis=${now - strength.timestampMillis}")
+        usable
+    }, { Log.w("SignalCapture", it) })
+    return signal to
         (if (display.isCompleted) display.await() else null)
 }

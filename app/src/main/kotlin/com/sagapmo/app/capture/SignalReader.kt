@@ -8,6 +8,7 @@ import android.net.wifi.WifiInfo
 import android.os.SystemClock
 import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
+import android.util.Log
 import com.sagapmo.app.reading.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -48,13 +49,18 @@ class AndroidSignalReader(context: Context) : SignalReader {
                 ConnectionResult.Available(ConnectionSnapshot(network.networkHandle, ConnectionType.WIFI, null), connAge)
             else -> {
                 val subscription = SubscriptionManager.getActiveDataSubscriptionId()
-                if (!SubscriptionManager.isValidSubscriptionId(subscription)) ConnectionResult.Failed(CaptureError.SIGNAL_UNAVAILABLE)
+                if (!SubscriptionManager.isValidSubscriptionId(subscription)) {
+                    Log.w("SignalCapture", "Mobile connection has no valid active data subscription")
+                    ConnectionResult.Failed(CaptureError.SIGNAL_UNAVAILABLE)
+                }
                 else ConnectionResult.Available(ConnectionSnapshot(network.networkHandle, ConnectionType.MOBILE, subscription), connAge)
             }
         }
-    } catch (_: SecurityException) {
+    } catch (error: SecurityException) {
+        Log.w("SignalCapture", "Connection lookup denied: ${error.javaClass.simpleName}")
         ConnectionResult.Failed(CaptureError.SIGNAL_PERMISSION_DENIED)
-    } catch (_: RuntimeException) {
+    } catch (error: RuntimeException) {
+        Log.w("SignalCapture", "Connection lookup failed: ${error.javaClass.simpleName}")
         ConnectionResult.Failed(CaptureError.SIGNAL_UNAVAILABLE)
     }
 
@@ -80,7 +86,10 @@ class AndroidSignalReader(context: Context) : SignalReader {
             } else {
                 val subscriptionTelephony = telephony.createForSubscriptionId(requireNotNull(before.dataSubscriptionId))
                 val (strength, displayInfo) = subscriptionTelephony.readMobileSignal()
-                if (strength == null) return@withContext SignalResult.Failed(CaptureError.SIGNAL_UNAVAILABLE)
+                if (strength == null) {
+                    Log.w("SignalCapture", "Mobile signal absent after callback and cache lookup")
+                    return@withContext SignalResult.Failed(CaptureError.SIGNAL_UNAVAILABLE)
+                }
                 generation = displayInfo?.let { mobileGeneration(it.networkType, it.overrideNetworkType) }
                 val carrierName = try { subscriptionTelephony.networkOperatorName } catch (_: RuntimeException) { null }
                 cellularDetails = strength.cellularDetails(carrierName, displayInfo?.networkType)
@@ -98,14 +107,17 @@ class AndroidSignalReader(context: Context) : SignalReader {
                     unit == SignalUnit.ANDROID_LEVEL && raw == 0 -> CaptureError.SIGNAL_UNAVAILABLE
                     else -> CaptureError.SIGNAL_INVALID
                 }
+                Log.w("SignalCapture", "Signal rejected: reason=$error, unit=$unit, value=$raw, ageMillis=${measured?.let { now - it }}")
                 SignalResult.Failed(error)
             } else SignalResult.Available(SignalSample(before.connectionType, raw, unit, rating,
                 measured?.let { now - it }, capturedAt, now, connAge, generation, cellularDetails))
         } catch (error: CancellationException) {
             throw error
-        } catch (_: SecurityException) {
+        } catch (error: SecurityException) {
+            Log.w("SignalCapture", "Signal read denied: ${error.javaClass.simpleName}")
             SignalResult.Failed(CaptureError.SIGNAL_PERMISSION_DENIED)
-        } catch (_: RuntimeException) {
+        } catch (error: RuntimeException) {
+            Log.w("SignalCapture", "Signal read failed: ${error.javaClass.simpleName}")
             SignalResult.Failed(CaptureError.SIGNAL_UNAVAILABLE)
         }
     }
